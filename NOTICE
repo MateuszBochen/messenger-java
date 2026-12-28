@@ -1,0 +1,15 @@
+messenger-java
+Copyright (c) 2026 Mateusz Bochen
+
+This project is a Java port of the Symfony Messenger component
+(https://github.com/symfony/messenger), created by Samuel Roze and the Symfony
+community. It was ported from commit f705d6abfce8779fb251b3f5b5543965ae4891f3
+of the 8.3 development branch.
+
+The original code is Copyright (c) 2018-present Fabien Potencier and is
+distributed under the MIT License. That notice is reproduced in the LICENSE
+file, which applies to this port as well.
+
+This is an unofficial project. It is not affiliated with, sponsored by or
+endorsed by Symfony SAS or the Symfony project. "Symfony" is a trademark of
+Symfony SAS and is used here only to describe the origin of the code.
