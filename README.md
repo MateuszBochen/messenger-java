@@ -8,6 +8,7 @@ This is an **unofficial** Java port of the [Symfony Messenger](https://github.co
 | --- | --- |
 | `messenger-core` | The bus, middleware, handlers, transports, worker and console commands. Depends on Jackson and SLF4J only. |
 | `messenger-spring-boot-starter` | `messenger.*` properties, and discovery of handlers and middleware among the beans. |
+| `messenger-amqp` | The transport for RabbitMQ. |
 
 Requires Java 17 or later. The starter is built and tested with Spring Boot 3.3.
 
@@ -58,7 +59,7 @@ messenger:
 
 Without routing, a message is handled at once, in the thread that dispatches it.
 
-> **The included transports do not leave the process.** `in-memory://` is meant for tests and `sync://` handles messages at once. To consume messages in another process, implement `TransportFactory` for your broker or database and declare it as a bean. The bridges for Doctrine, AMQP or Redis are separate packages in Symfony, and are not ported.
+> `in-memory://` does not leave the process: it is meant for tests, and loses its messages when the application stops. Use [RabbitMQ](#rabbitmq) to keep them, and to consume them in another process. For another broker or a database, implement `TransportFactory` and declare it as a bean. The bridges for Doctrine or Redis are not ported.
 
 ### Commands
 
@@ -70,6 +71,46 @@ java -jar app.jar messenger:list
 ```
 
 `messenger:consume`, `messenger:stop-workers`, `messenger:setup-transports`, `messenger:stats`, `messenger:show`, `messenger:failed:show`, `messenger:failed:retry`, `messenger:failed:remove` and `debug:messenger` are available. Add `--help` to any of them for its options. A worker ends its current message when the process gets a SIGTERM.
+
+### RabbitMQ
+
+Add `messenger-amqp` next to the starter, which finds it by itself:
+
+```xml
+<dependency>
+    <groupId>io.github.mateuszbochen</groupId>
+    <artifactId>messenger-amqp</artifactId>
+    <version>0.2.0</version>
+</dependency>
+```
+
+```yaml
+messenger:
+  transports:
+    async: "amqp://user:password@localhost:5672/%2f/messages"   # /vhost/exchange
+    orders:
+      dsn: "amqp://user:password@localhost:5672/%2f/orders"
+      options:
+        exchange: { type: direct, default_publish_routing_key: normal }
+        queues:
+          orders_normal: { binding_keys: [normal] }
+          orders_urgent: { binding_keys: [urgent] }
+```
+
+```java
+bus.dispatch(new OrderPlaced(id), new AmqpStamp("urgent"));
+```
+
+- The exchange and the queues are created on first use, or by `messenger:setup-transports` when `auto_setup` is false.
+- Delays and retries wait in queues of their own, which RabbitMQ removes after use. A retry goes back only to the queue it came from.
+- Sending waits until RabbitMQ confirms the message, for 10 seconds at most (`confirm_timeout`). With 0, it is faster but a message can be lost without an error.
+- `prefetch_count` makes RabbitMQ push messages, which is faster than asking for each of them.
+- A worker stops when it loses its connection and cannot open another one: let a process manager restart it. The messages it did not acknowledge are delivered again.
+- `messenger:show` and `messenger:failed:show` cannot list the messages of a queue, as AMQP has no such operation.
+
+All options are documented in the Javadoc of `AmqpTransportFactory`.
+
+To exchange messages with a PHP application, set `serializer: interop` on the transport, give the message the name of the PHP class with `@AsMessage(serializedTypeName = "App\\Message\\OrderPlaced")`, and use `messenger.transport.symfony_serializer` in Symfony. Each application needs queues of its own.
 
 ### More configuration
 
@@ -125,6 +166,7 @@ Class names are the same wherever Java allows it.
 - **`InMemoryTransport`** does not return a message again until it is acknowledged, rejected or released.
 - **Memory limit** compares the heap in use after a garbage collection.
 - **Claims** are never removed by `ClaimCheckSerializer`: let the store expire them.
+- **AMQP options:** `durable`, `exclusive` and `auto_delete` replace `flags`, and `confirm_timeout` is 10 seconds by default instead of none. The `persistent`, `sasl_method` and `write_timeout` options do not exist.
 - **Not ported:** service resetting between messages, the profiler panel, signal configuration, router context, and deprecated APIs.
 
 ## Building and releasing
@@ -132,6 +174,8 @@ Class names are the same wherever Java allows it.
 ```shell
 mvn verify
 ```
+
+The tests of `messenger-amqp` that need RabbitMQ are skipped unless `MESSENGER_TEST_AMQP_DSN` is set, for example to `amqp://guest:guest@localhost:5672`.
 
 To release a version to Maven Central:
 

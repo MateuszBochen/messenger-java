@@ -4,7 +4,8 @@ Copyright (c) 2026 Mateusz Bochen
 This project is a Java port of the Symfony Messenger component
 (https://github.com/symfony/messenger), created by Samuel Roze and the Symfony
 community. It was ported from commit f705d6abfce8779fb251b3f5b5543965ae4891f3
-of the 8.3 development branch.
+of the 8.3 development branch. The messenger-amqp module was ported from version
+8.2.0 of its AMQP bridge (https://github.com/symfony/amqp-messenger).
 
 The original code is Copyright (c) 2018-present Fabien Potencier and is
 distributed under the MIT License. That notice is reproduced in the LICENSE

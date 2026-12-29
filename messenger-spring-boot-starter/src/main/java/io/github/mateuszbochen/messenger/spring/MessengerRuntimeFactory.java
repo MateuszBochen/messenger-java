@@ -88,6 +88,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -130,6 +131,8 @@ class MessengerRuntimeFactory {
         Map<String, MessageSerializer> serializers = createSerializers(handlers, routing);
         List<TransportFactory> factories = new ArrayList<>(beanFactory.getBeanProvider(TransportFactory.class).orderedStream().toList());
         factories.add(new SyncTransportFactory(routableBus, ServiceLocator.of(retryStrategies), ServiceLocator.of(failureSenders), eventDispatcher));
+        // the bridges on the classpath, such as messenger-amqp, come last so that a bean can replace them
+        ServiceLoader.load(TransportFactory.class, beanFactory.getBeanClassLoader()).forEach(factories::add);
         TransportFactory factory = new DelegatingTransportFactory(factories);
         transportProperties.forEach((name, transport) -> {
             Map<String, Object> options = new LinkedHashMap<>(transport.options());

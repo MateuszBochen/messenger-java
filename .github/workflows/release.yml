@@ -18,6 +18,15 @@ jobs:
     timeout-minutes: 45
     # holds the secrets, and can require an approval
     environment: maven-central
+    services:
+      rabbitmq:
+        image: rabbitmq:4-alpine
+        ports: ['5672:5672']
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q check_port_connectivity"
+          --health-interval 5s --health-timeout 5s --health-retries 12 --health-start-period 15s
+    env:
+      MESSENGER_TEST_AMQP_DSN: amqp://guest:guest@localhost:5672
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
