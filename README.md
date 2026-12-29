@@ -138,7 +138,7 @@ To publish to Maven Central:
 1. Verify the `io.github.mateuszbochen` namespace on [central.sonatype.com](https://central.sonatype.com), and generate a user token.
 2. Put the token in `~/.m2/settings.xml`, for the server `central`.
 3. Publish a GPG key on a public key server.
-4. Set the version, then deploy: `mvn versions:set -DnewVersion=0.1.0 && mvn -Prelease deploy`.
+4. Set the version, commit it, then run `./release.sh --dry-run` and `./release.sh`. They only need Docker and GPG. With a local Maven, `mvn -Prelease deploy` does the same.
 5. Check the deployment and publish it on the Central website. A published version can never be changed or removed.
 
 ## License
