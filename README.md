@@ -18,7 +18,7 @@ Requires Java 17 or later. The starter is built and tested with Spring Boot 3.3.
 <dependency>
     <groupId>io.github.mateuszbochen</groupId>
     <artifactId>messenger-spring-boot-starter</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
 </dependency>
 ```
 
@@ -179,7 +179,7 @@ The tests of `messenger-amqp` that need RabbitMQ are skipped unless `MESSENGER_T
 
 To release a version to Maven Central:
 
-1. Set the version, commit it, and push a tag named after it, such as `v0.2.0`.
+1. Set the version, commit it, and push a tag named after it, such as `v0.3.0`.
 2. Approve the *Release* workflow, which builds, tests, signs and uploads that version.
 3. Check the deployment and publish it on [central.sonatype.com](https://central.sonatype.com/publishing/deployments). A published version can never be changed or removed.
 
