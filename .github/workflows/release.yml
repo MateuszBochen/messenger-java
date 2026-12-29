@@ -1,0 +1,46 @@
+name: Release
+
+# Uploads the tagged version to Maven Central, where it must still be published by hand.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # holds the secrets, and can require an approval
+    environment: maven-central
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # no cache here: a release must not depend on files that another workflow stored
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          server-id: central
+          server-username: CENTRAL_USERNAME
+          server-password: CENTRAL_PASSWORD
+      - name: Check that the tag is the version of the project
+        run: |
+          version="$(mvn -B -ntp -q -N -DforceStdout help:evaluate -Dexpression=project.version)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ] || [[ "$version" == *-SNAPSHOT ]]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not release the version $version."
+            exit 1
+          fi
+      - name: Build, test, sign and upload
+        run: mvn -B -ntp -Prelease -Dgpg.signer=bc deploy
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}

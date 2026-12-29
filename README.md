@@ -133,13 +133,15 @@ Class names are the same wherever Java allows it.
 mvn verify
 ```
 
-To publish to Maven Central:
+To release a version to Maven Central:
 
-1. Verify the `io.github.mateuszbochen` namespace on [central.sonatype.com](https://central.sonatype.com), and generate a user token.
-2. Put the token in `~/.m2/settings.xml`, for the server `central`.
-3. Publish a GPG key on a public key server.
-4. Set the version, commit it, then run `./release.sh --dry-run` and `./release.sh`. They only need Docker and GPG. With a local Maven, `mvn -Prelease deploy` does the same.
-5. Check the deployment and publish it on the Central website. A published version can never be changed or removed.
+1. Set the version, commit it, and push a tag named after it, such as `v0.2.0`.
+2. Approve the *Release* workflow, which builds, tests, signs and uploads that version.
+3. Check the deployment and publish it on [central.sonatype.com](https://central.sonatype.com/publishing/deployments). A published version can never be changed or removed.
+
+The workflow reads the secrets `CENTRAL_USERNAME`, `CENTRAL_PASSWORD` (a user token), `GPG_PRIVATE_KEY` (ASCII-armored) and `GPG_PASSPHRASE` of the `maven-central` environment. The public GPG key must be on a key server.
+
+`./release.sh` does the same from a computer that has Docker, GPG, and the token in `~/.m2/settings.xml`. Try it first with `--dry-run`.
 
 ## License
 
